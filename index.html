@@ -103,11 +103,53 @@
         .vline { width: 2px; background: #ddd6fe; }
         .hline { height: 2px; background: #ddd6fe; }
 
-        /* ── CEO row ── */
+        /* ── CEO outer wrapper (CEO pill + optional staff side) ── */
+        .ceo-outer {
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            width: 100%;
+        }
+        .ceo-spacer  { flex: 1; min-width: 0; }
         .ceo-row {
             display: flex;
             flex-direction: column;
             align-items: center;
+            flex-shrink: 0;
+        }
+        .ceo-staff-side {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            padding-left: 12px;
+            padding-top: 14px;
+            gap: 0;
+        }
+        .staff-connector {
+            width: 36px;
+            height: 0;
+            border-top: 2px dashed #c4b5fd;
+            flex-shrink: 0;
+        }
+        .pill-staff {
+            background: #4c1d95;
+            border: 2px dashed #7c3aed;
+            border-radius: 100px;
+            padding: 8px 18px;
+            text-align: center;
+        }
+        .staff-role-label {
+            font-size: 8px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            color: #c4b5fd;
+            margin-bottom: 3px;
+        }
+        .staff-name-label {
+            font-size: 12px;
+            font-weight: 700;
+            color: white;
         }
 
         /* ── Department row ── */
@@ -214,10 +256,14 @@
 <div class="card">
     <div class="chart">
 
-        <!-- CEO -->
-        <div class="ceo-row">
-            <div class="pill pill-ceo" id="ceo-pill">CEO — Harry</div>
-            <div class="vline" style="height:30px;"></div>
+        <!-- CEO + optional staff side position -->
+        <div class="ceo-outer">
+            <div class="ceo-spacer"></div>
+            <div class="ceo-row">
+                <div class="pill pill-ceo" id="ceo-pill">CEO — Harry</div>
+                <div class="vline" style="height:30px;"></div>
+            </div>
+            <div class="ceo-staff-side" id="ceo-staff-side"></div>
         </div>
 
         <!-- Horizontal bar -->
@@ -242,9 +288,15 @@
 
     // BEGIN_ORG_DATA
     // ── Embedded org data (do not edit — updated by refresh_org_chart.py) ──
-    // Last refreshed: June 01, 2026 at 03:41 PM
+    // Last refreshed: June 01, 2026 at 04:41 PM
     // Source: https://docs.google.com/spreadsheets/d/1BeD1DNnJRT_KXQwAEhTTQHIaNDXZIQ4nBf5cJ_7IebM/edit
     const ORG_DATA = [
+        {
+                "department": "CEO Office",
+                "section": "",
+                "role": "Virtual Assistant",
+                "person": "Kayla"
+        },
         {
                 "department": "Sales",
                 "section": "",
@@ -390,10 +442,29 @@
     (function () {
         const data = ORG_DATA.filter(r => r.department && r.role);
 
-        // Group by department, preserving sheet row order
+        // Render CEO Office staff as a side element next to the CEO pill
+        const ceoStaff = data.filter(r => r.department === 'CEO Office');
+        if (ceoStaff.length > 0) {
+            const side    = document.getElementById('ceo-staff-side');
+            const spacer  = document.getElementById('ceo-spacer') ||
+                            side.previousElementSibling;
+            ceoStaff.forEach(s => {
+                const conn = document.createElement('div');
+                conn.className = 'staff-connector';
+                const pill = document.createElement('div');
+                pill.className = 'pill-staff';
+                pill.innerHTML =
+                    `<div class="staff-role-label">${s.role}</div>` +
+                    `<div class="staff-name-label">${s.person || '—'}</div>`;
+                side.appendChild(conn);
+                side.appendChild(pill);
+            });
+        }
+
+        // Group remaining departments, preserving sheet row order
         const depts = [];
         const map   = {};
-        data.forEach(row => {
+        data.filter(r => r.department !== 'CEO Office').forEach(row => {
             if (!map[row.department]) {
                 map[row.department] = [];
                 depts.push(row.department);
